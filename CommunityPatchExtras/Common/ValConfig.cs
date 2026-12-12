@@ -85,6 +85,8 @@ namespace CommunityPatchExtras {
             // an admin editing yaml wants a short interval, a busy server wants a long one.
             ConfigPollIntervalSeconds = BindServerConfig("Config", "Config Poll Interval", 30f, "Seconds between checks for edits to this mod's yaml config files and its BepInEx config file. Lower reacts faster to a hand edit, higher does less disk work.", true, 1f, 300f);
 
+            ServerConfirmed.Hook();
+
             // Feature configs, one BindConfig per feature.
             Patches.ZoneLoadRadiusPatch.BindConfig();
             Patches.GrassDistancePatch.BindConfig();
@@ -95,6 +97,7 @@ namespace CommunityPatchExtras {
             Patches.HildirChestSalePatch.BindConfig();
             Patches.BossAnnouncementRangePatch.BindConfig();
             Patches.HeatDistortionPatch.BindConfig();
+            Patches.RidingCameraPatch.BindConfig();
             Patches.ContinuousBossMusicPatch.BindConfig();
             Patches.UpgradableWisplightPatch.BindConfig();
             Patches.ShoreWaveHeightPatch.BindConfig();
@@ -103,6 +106,7 @@ namespace CommunityPatchExtras {
             Patches.PortalTagLengthPatch.BindConfig();
             Patches.SmoothSteepStairsPatch.BindConfig();
             Patches.CreationTrackerPatch.BindConfig();
+            Patches.WardRadiusPatch.BindConfig();
         }
 
         // The per-machine counterpart to BindServerConfig below: same shape, but NOT IsAdminOnly, so

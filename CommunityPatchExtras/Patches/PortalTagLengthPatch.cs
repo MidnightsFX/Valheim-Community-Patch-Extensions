@@ -3,8 +3,6 @@ using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 
 namespace CommunityPatchExtras.Patches {
     // Extends portal tag character limit from native's 10 to 40 characters.
@@ -17,8 +15,6 @@ namespace CommunityPatchExtras.Patches {
 
         internal static ConfigEntry<bool> Enabled;
 
-        private static ZNet _confirmedFor;
-
         private static readonly MethodInfo RequestTextMethod =
             AccessTools.DeclaredMethod(typeof(TextInput), nameof(TextInput.RequestText));
 
@@ -29,24 +25,9 @@ namespace CommunityPatchExtras.Patches {
                 true,
                 "Whether the tag you give a portal can be up to 40 characters long instead of vanilla's 10. " +
                 "Server-synced; a client on a server without this mod keeps vanilla behaviour.");
-
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (!znet) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() => Enabled != null && Enabled.Value && ServerConfirmed.ForThisSession();
 
         internal static int GetTagLimit() => Active() ? ExtendedTagLimit : NativeTagLimit;
 

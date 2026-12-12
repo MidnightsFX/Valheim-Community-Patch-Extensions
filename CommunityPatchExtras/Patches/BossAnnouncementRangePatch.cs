@@ -3,8 +3,6 @@ using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using UnityEngine;
 
 namespace CommunityPatchExtras.Patches {
@@ -39,10 +37,10 @@ namespace CommunityPatchExtras.Patches {
     // and the Queen is fought inside one, so a 3D distance would leave out a party at the door.
     //
     // SERVER-SYNCED, and held at vanilla on a server that does not run this mod: that server would
-    // drop the relay and nobody would see the message at all. Same per-session confirmation as
-    // VehicleDeconstructPatch. The relay RPC is new in 0.4.0, and VersionStrictness.Minor keeps a
-    // client from joining an older server that lacks it. A client without this mod that owns a boss
-    // still broadcasts to everyone, as vanilla does; nothing here can stop that.
+    // drop the relay and nobody would see the message at all (ServerConfirmed). The relay RPC is
+    // new in 0.4.0, and VersionStrictness.Minor keeps a client from joining an older server that
+    // lacks it. A client without this mod that owns a boss still broadcasts to everyone, as vanilla
+    // does; nothing here can stop that.
     [HarmonyPatch]
     internal static class BossAnnouncementRangePatch {
         internal static ConfigEntry<bool> Enabled;
@@ -50,10 +48,6 @@ namespace CommunityPatchExtras.Patches {
 
         private const string RpcName = "CPE_BossAnnouncement";
         private const string ShowMessageRpc = "ShowMessage";
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         private static readonly MethodInfo MessageAllMethod =
             AccessTools.Method(typeof(MessageHud), nameof(MessageHud.MessageAll));
@@ -81,24 +75,10 @@ namespace CommunityPatchExtras.Patches {
                 false,
                 0f,
                 2000f);
-
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (znet == null || ZRoutedRpc.instance == null) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() =>
+            Enabled != null && Enabled.Value && ZRoutedRpc.instance != null && ServerConfirmed.ForThisSession();
 
         // Game.Start is where vanilla registers its own routed RPCs. Registered everywhere, acted on
         // only by the server. Guarded because ZRoutedRpc.Register throws on a second registration.

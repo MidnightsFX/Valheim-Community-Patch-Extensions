@@ -1,7 +1,5 @@
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using UnityEngine;
 using CommunityPatchExtras.Common;
 
@@ -50,18 +48,14 @@ namespace CommunityPatchExtras.Patches {
     // WaterColorSeamPatch for one) and which also sets the global wind flag. m_oneDepth is reset
     // first because vanilla only ever sets it, never clears it.
     //
-    // SERVER-SYNCED, and held at vanilla on a server that does not run this mod, the same way as
-    // UpgradableWisplightPatch. Every machine has to agree: whichever machine owns a ship or a
-    // floating item simulates it, a dedicated server included, and everyone else draws the waves it
-    // sits on. A client therefore stays at vanilla until Jotunn confirms the server's config for
-    // this session, then re-applies to the tiles it already has. The main menu's sea is always vanilla.
+    // SERVER-SYNCED, and held at vanilla on a server that does not run this mod (ServerConfirmed).
+    // Every machine has to agree: whichever machine owns a ship or a floating item simulates it, a
+    // dedicated server included, and everyone else draws the waves it sits on. A client therefore
+    // stays at vanilla until Jotunn confirms the server's config for this session, then re-applies
+    // to the tiles it already has. The main menu's sea is always vanilla.
     [HarmonyPatch(typeof(WaterVolume))]
     internal static class ShoreWaveHeightPatch {
         internal static ConfigEntry<float> ShoreWaveHeight;
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         internal static void BindConfig() {
             ShoreWaveHeight = ValConfig.BindServerConfig(
@@ -81,28 +75,18 @@ namespace CommunityPatchExtras.Patches {
                 1f);
 
             ShoreWaveHeight.SettingChanged += (sender, args) => ScheduleApply();
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
+
+            // Also re-applies on a sync: with Config Apply Delay at 0, the sync's own SettingChanged runs
+            // before the confirmation and so applies while the client is still at vanilla.
+            ServerConfirmed.Synchronized += ScheduleApply;
         }
 
         private static void ScheduleApply() =>
             ConfigChangeDebouncer.Schedule(typeof(ShoreWaveHeightPatch), ApplyToLoaded);
 
-        // Also re-applies: with Config Apply Delay at 0, the sync's own SettingChanged runs before
-        // this event and so applies while the client is still unconfirmed, at vanilla.
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-            ScheduleApply();
-        }
-
         // The s in d * Lerp(s, 1, d), or 1 wherever this process must stay at vanilla.
         private static float ActiveScale() {
-            if (ShoreWaveHeight == null || ShoreWaveHeight.Value >= 1f) { return 1f; }
-
-            ZNet znet = ZNet.instance;
-            if (znet == null) { return 1f; }
-            if (!znet.IsServer() && !ReferenceEquals(_confirmedFor, znet)) { return 1f; }
+            if (ShoreWaveHeight == null || ShoreWaveHeight.Value >= 1f || !ServerConfirmed.ForThisSession()) { return 1f; }
 
             return ShoreWaveHeight.Value;
         }

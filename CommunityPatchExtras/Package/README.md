@@ -149,6 +149,37 @@ gallery, the menu's Credits button, and the `cinematic` console command — are 
   WardIsLove, whose wards protect vehicles like any other piece. Server-synced; a client on a
   server without this mod keeps vanilla behaviour.
 
+### Wards
+
+- **Adjustable Ward Radius** *(default on, vanilla off)* — the player who placed a ward can set how
+  far it protects, from one room up to well past vanilla's fixed 32 m. Look at your ward and press
+  the shortcut: the game's own text box opens, the one you tag a portal with, holding the ward's
+  current radius. Type a new radius in meters and press Enter. The ward's circle redraws at the new
+  size straight away, and its hover text shows the shortcut and the current radius:
+  `[LeftAlt + E] Set radius (24 m)`. Only the ward's creator gets the line and can change the size,
+  just as only they can turn it on and off.
+
+  A ward cannot be grown over another player's active ward. Vanilla already refuses to place a ward
+  whose circle would overlap someone else's, because a player is let in wherever *any* ward covering
+  the spot is theirs; growing uses that same check, and the ward in the way flashes as it does when
+  placing. Shrinking is always allowed. Only the protected area changes: the separate 20 m area
+  around a ward that keeps creatures from spawning near your base stays as it is. WardIsLove's wards
+  have their own range setting and are not affected.
+
+  Turning this off puts every ward back to its normal size within a second; the sizes players chose
+  are kept on their wards and come back when it is turned on again. Ward checks are made by the game
+  of the player doing the building or opening, so a player whose game lacks this mod sees every ward
+  at its normal size and is held to that size. Server-synced; a client on a server without this mod
+  keeps vanilla behaviour.
+- **Ward Radius Min** *(default 2 m)* and **Ward Radius Max** *(default 64 m)* — the smallest and
+  largest radius an owner can choose. Anything typed outside them is brought to the nearest limit.
+  A ward only protects while its own area is loaded, which at the lowest **Simulation Distance**
+  reaches 64 m from a player, so a max above 64 m lets a player on that setting build at the outer
+  edge of a large ward. Server-synced.
+- **Ward Radius Shortcut** *(default Left Alt + E)* — the key combination that opens the radius box
+  for a ward you placed. While it is held, use no longer turns your ward on or off, so the press is
+  not counted twice. Keyboard only. Per-machine.
+
 ### Movement
 
 - **Smooth Steep Stairs** *(default on, vanilla off)* — you walk up a Wood Ladder or Grausten Steep
@@ -310,8 +341,15 @@ Per-machine presentation setting: not synced from the server, and inert on dedic
   settings have no option for it. Only the screen effect goes: heat still builds up and burns you
   exactly as in vanilla, and the heat particles and sound around your character still play, so you
   can still tell when you are overheating.
+- **Riding Camera Movement** *(default 100% = vanilla)* — how much your camera moves with a mount
+  while you ride it. At 0% the camera is pinned behind your character: it follows the mount and turns
+  with your mouse, but no longer bobs, rolls or shakes with its steps. Values in between scale the
+  movement down. The game's own mounts have a gently animated saddle, so they need this least; mounts
+  added by mods, such as bears, often seat you on the creature's spine and throw the camera around.
+  It works on any creature that carries you, and takes effect straight away, even while riding. Screen
+  shake from anything else, such as a hit or a troll's footsteps, is scaled too while you ride.
 
-Per-machine: this only affects your own screen and is not synced from the server.
+Per-machine: these only affect your own screen and are not synced from the server.
 
 ### Diagnostics
 

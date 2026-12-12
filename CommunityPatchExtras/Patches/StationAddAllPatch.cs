@@ -87,34 +87,8 @@ namespace CommunityPatchExtras.Patches {
             _shortcutText = null;
         }
 
-        private static bool ShortcutActive(bool pressedThisFrame) {
-            KeyboardShortcut shortcut = Shortcut.Value;
-            if (shortcut.MainKey == KeyCode.None) { return false; }
-
-            bool mainKey = pressedThisFrame
-                ? ZInput.GetKeyDown(shortcut.MainKey, logWarning: false)
-                : ZInput.GetKey(shortcut.MainKey, logWarning: false);
-            if (!mainKey) { return false; }
-
-            foreach (KeyCode modifier in shortcut.Modifiers) {
-                if (!ZInput.GetKey(modifier, logWarning: false)) { return false; }
-            }
-            return true;
-        }
-
-        // Modifiers first, as the keys are pressed. KeyboardShortcut.ToString puts the main key first.
         private static string ShortcutText() {
-            if (_shortcutText != null) { return _shortcutText; }
-
-            KeyboardShortcut shortcut = Shortcut.Value;
-            StringBuilder text = new StringBuilder();
-            foreach (KeyCode modifier in shortcut.Modifiers) {
-                text.Append(modifier).Append(" + ");
-            }
-            text.Append(shortcut.MainKey);
-
-            _shortcutText = text.ToString();
-            return _shortcutText;
+            return _shortcutText ??= ShortcutInput.Label(Shortcut.Value);
         }
 
         // A station's ore or fuel input. A placement ghost has the switches but never wired them up
@@ -151,7 +125,7 @@ namespace CommunityPatchExtras.Patches {
         [HarmonyPatch(typeof(Player), "Update")]
         private static void PlayerUpdatePostfix(Player __instance) {
             if (Enabled == null || !Enabled.Value) { return; }
-            if (__instance != Player.m_localPlayer || !ShortcutActive(pressedThisFrame: true)) { return; }
+            if (__instance != Player.m_localPlayer || !ShortcutInput.IsPressed(Shortcut.Value)) { return; }
 
             // The same gates vanilla puts on the use key (Player.Update and Player.Interact).
             if (!__instance.TakeInput() || Hud.InRadial() || __instance.InAttack() || __instance.InDodge()) { return; }
@@ -171,7 +145,7 @@ namespace CommunityPatchExtras.Patches {
         [HarmonyPatch(typeof(Switch), nameof(Switch.Interact))]
         private static bool SwitchInteractPrefix(Switch __instance, Humanoid character, ref bool __result) {
             if (Enabled == null || !Enabled.Value) { return true; }
-            if (character != Player.m_localPlayer || !ShortcutActive(pressedThisFrame: false)) { return true; }
+            if (character != Player.m_localPlayer || !ShortcutInput.IsHeld(Shortcut.Value)) { return true; }
             if (!IsStationInput(__instance, out _, out _)) { return true; }
 
             __result = false;

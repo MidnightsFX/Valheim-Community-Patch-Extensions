@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using UnityEngine;
 
 namespace CommunityPatchExtras.Patches {
@@ -52,9 +50,9 @@ namespace CommunityPatchExtras.Patches {
     // A ball already in the world is not revisited. Changing the per-level amount, or turning the
     // feature off, applies from the next ball, which is the next time the Wisplight is equipped.
     //
-    // SERVER-SYNCED, and held at vanilla on a server that does not run this mod, the same way as
-    // VehicleDeconstructPatch: nothing is lent and no multiplier is written. A Wisplight upgraded on
-    // another server keeps its quality there, at vanilla reach.
+    // SERVER-SYNCED, and held at vanilla on a server that does not run this mod (ServerConfirmed):
+    // nothing is lent and no multiplier is written. A Wisplight upgraded on another server keeps its
+    // quality there, at vanilla reach.
     [HarmonyPatch]
     internal static class UpgradableWisplightPatch {
         internal static ConfigEntry<bool> Enabled;
@@ -66,10 +64,6 @@ namespace CommunityPatchExtras.Patches {
 
         // Our own key, apart from Epic Loot's "el-demist", so each mod reads back only its own factor.
         private static readonly int RangeMultiplierKey = "CPE_WisplightRangeMultiplier".GetStableHashCode();
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         // What Lend changed, so Restore can hand back exactly the values it found.
         private static ItemDrop.ItemData.SharedData _lentShared;
@@ -105,24 +99,10 @@ namespace CommunityPatchExtras.Patches {
 
             // Not through ConfigChangeDebouncer: Refresh is a handful of field writes, nothing to coalesce.
             Enabled.SettingChanged += (sender, args) => Refresh();
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
+            ServerConfirmed.Synchronized += Refresh;
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-            Refresh();
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (znet == null) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() => Enabled != null && Enabled.Value && ServerConfirmed.ForThisSession();
 
         // After every Awake in the scene, so ObjectDB is filled, Jotunn's items and recipes included. A
         // host is active from here; a client stays restored until the server's config arrives.

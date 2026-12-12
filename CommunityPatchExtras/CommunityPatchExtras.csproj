@@ -52,7 +52,8 @@
 
   <ItemGroup>
     <Folder Include="Assets\" />
-    <Folder Include="Localizations\" />
+    <!-- Read by Common/LocalizationLoader, which takes the language from the resource name. -->
+    <EmbeddedResource Include="Localizations\*.json" />
   </ItemGroup>
 
   <ItemGroup>

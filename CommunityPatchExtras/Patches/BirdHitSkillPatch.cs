@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using UnityEngine;
 
 namespace CommunityPatchExtras.Patches {
@@ -38,14 +36,10 @@ namespace CommunityPatchExtras.Patches {
     // skills are saved on the player's own machine, and a hit is only ever computed there.
     //
     // SERVER-SYNCED: it changes how skills progress, which is a world rule. Held at vanilla until
-    // Jotunn's config sync confirms the server runs this mod, as VehicleDeconstructPatch does.
+    // Jotunn's config sync confirms the server runs this mod (ServerConfirmed).
     [HarmonyPatch]
     internal static class BirdHitSkillPatch {
         internal static ConfigEntry<bool> Enabled;
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         // Skills a bird hit has already raised during _raisedFrame. See ONCE PER SWING above.
         private static readonly HashSet<Skills.SkillType> RaisedThisFrame = new HashSet<Skills.SkillType>();
@@ -61,24 +55,9 @@ namespace CommunityPatchExtras.Patches {
                 "creatures to the game. Covers swords, bows, spears, staffs and every other weapon, " +
                 "and a swing or blast that hits several birds counts once, as it does for creatures. " +
                 "Server-synced; a client on a server without this mod keeps vanilla behaviour.");
-
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (znet == null) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() => Enabled != null && Enabled.Value && ServerConfirmed.ForThisSession();
 
         private static bool CanRaise(Skills.SkillType skill) {
             return skill != Skills.SkillType.None && skill != Skills.SkillType.All;

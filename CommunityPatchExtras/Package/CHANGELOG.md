@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+- Ward owners can now set how far their ward protects, within limits admins set or can turn off.
+- Adds an option to reduce or remove camera movement while riding a mount.
+
 ## 0.6.2
 - Updated for Valheim 1.0.30.
 - Removed spirit caller summon limiting, which 1.0.30 now handles properly.

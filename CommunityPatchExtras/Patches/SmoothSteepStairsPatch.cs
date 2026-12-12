@@ -1,7 +1,5 @@
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using UnityEngine;
 
 namespace CommunityPatchExtras.Patches {
@@ -33,14 +31,10 @@ namespace CommunityPatchExtras.Patches {
     // other players see whichever climb that machine produced.
     //
     // SERVER-SYNCED: it changes how players move through the world, which is a world rule. Held at
-    // vanilla until Jotunn's config sync confirms the server runs this mod, as PortalTagLengthPatch does.
+    // vanilla until Jotunn's config sync confirms the server runs this mod (ServerConfirmed).
     [HarmonyPatch]
     internal static class SmoothSteepStairsPatch {
         internal static ConfigEntry<bool> Enabled;
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         // Every vanilla steep stair rises 2 m over 2 m of run.
         private const float Rise = 0.70710678f;   // sin 45
@@ -83,24 +77,9 @@ namespace CommunityPatchExtras.Patches {
                 "walking, running or sprinting speed. Vanilla throws you up them in a series of hops. " +
                 "Only changes how your own character climbs; creatures keep vanilla behaviour. " +
                 "Server-synced; a client on a server without this mod keeps vanilla behaviour.");
-
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (!znet) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() => Enabled != null && Enabled.Value && ServerConfirmed.ForThisSession();
 
         // Whether the player is walking up a stair that climbs along dir, in a state vanilla would hop.
         private static bool WalkingUp(Player player, Vector3 dir) {

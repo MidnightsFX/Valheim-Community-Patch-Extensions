@@ -1,8 +1,6 @@
 using System;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 using CommunityPatchExtras.Common;
 
 namespace CommunityPatchExtras.Patches {
@@ -79,10 +77,6 @@ namespace CommunityPatchExtras.Patches {
         internal static ConfigEntry<int> ServerNearCap;
         internal static ConfigEntry<int> DistantArea;
 
-        // The ZNet instance whose session Jotunn confirmed our synced values for. Identity-compared
-        // so a new session self-invalidates; the null guard matters, or teardown reads as confirmed.
-        private static ZNet _confirmedFor;
-
         // This process's -simulationdistance launch argument, or null without one. Parsed as
         // FejdStartup.ParseArguments does - exact match, last one wins, through the same
         // GetSimulationDistance - so it is the value vanilla applies at ZNet.Start, not a guess at it.
@@ -132,27 +126,14 @@ namespace CommunityPatchExtras.Patches {
             ServerNearCap.SettingChanged += (sender, args) => ScheduleRenegotiate();
             DistantArea.SettingChanged += (sender, args) => ScheduleRenegotiate();
 
-            // The confirmation flag AND a re-negotiation: with Config Apply Delay at 0, the sync's own
-            // SettingChanged runs synchronously BEFORE this event fires and so negotiates while the
-            // far value is still clamped to vanilla - scheduling again from here heals that ordering.
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
+            // Also re-negotiates on a sync: with Config Apply Delay at 0, the sync's own SettingChanged
+            // runs synchronously BEFORE the confirmation and so negotiates while the far value is still
+            // clamped to vanilla - scheduling again from here heals that ordering.
+            ServerConfirmed.Synchronized += ScheduleRenegotiate;
         }
 
         private static void ScheduleRenegotiate() =>
             ConfigChangeDebouncer.Schedule(typeof(ZoneLoadRadiusPatch), Renegotiate);
-
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-
-            ScheduleRenegotiate();
-        }
-
-        // Whether this process may act on the synced far value: it is the server, or Jotunn has
-        // delivered the server's config for this mod in this very session.
-        private static bool TrustedForSyncedValues(ZNet znet) =>
-            znet.IsServer() || (_confirmedFor != null && ReferenceEquals(_confirmedFor, znet));
 
         // Vanilla's own re-entry point. It re-reads GetDesiredSimulationDistance - and so this
         // patch - then applies the result directly when this process is the server, or re-requests
@@ -202,7 +183,7 @@ namespace CommunityPatchExtras.Patches {
                 classic = false;
             }
 
-            if (DistantArea != null && DistantArea.Value > far && TrustedForSyncedValues(__instance)) {
+            if (DistantArea != null && DistantArea.Value > far && ServerConfirmed.For(__instance)) {
                 far = DistantArea.Value;
             }
 

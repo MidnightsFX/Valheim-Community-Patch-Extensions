@@ -6,8 +6,6 @@ using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 
 namespace CommunityPatchExtras.Patches {
     // Lets the hammer's remove click take down boats and carts, which vanilla refuses. The only
@@ -53,9 +51,7 @@ namespace CommunityPatchExtras.Patches {
     //
     // SERVER-SYNCED, and held at vanilla on a server that does not run this mod. RPC_Remove is
     // honoured by any owner, modded or not, so without that hold a client could take apart boats on
-    // a server whose admin never opted in. Uses the same per-session confirmation as
-    // ZoneLoadRadiusPatch: this process is the server, or Jotunn has delivered this mod's config for
-    // the current session.
+    // a server whose admin never opted in (ServerConfirmed).
     //
     // WARDISLOVE REPEATS THE FLAG CHECK. Its prefix on Player.RemovePiece (the same in 3.6.0, 3.7.2 and
     // 4.0.9) reads m_canBeRemoved for itself and skips the game's method when it is false, so the
@@ -68,10 +64,6 @@ namespace CommunityPatchExtras.Patches {
         internal const string WardIsLoveGuid = "Azumatt.WardIsLove";
 
         internal static ConfigEntry<bool> Enabled;
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         private static readonly FieldInfo CanBeRemovedField =
             AccessTools.Field(typeof(Piece), nameof(Piece.m_canBeRemoved));
@@ -95,24 +87,9 @@ namespace CommunityPatchExtras.Patches {
                 "drops in a crate, as when a vehicle breaks. The usual removal rules still apply: " +
                 "wards, no-build zones, and a workbench in range. Server-synced; a client " +
                 "connected to a server without this mod keeps vanilla behaviour.");
-
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (znet == null) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() => Enabled != null && Enabled.Value && ServerConfirmed.ForThisSession();
 
         // The game has two vehicle classes. Ship is every boat. Vagon is everything pulled: the
         // cart, plus the battering ram, catapult and sled, which reuse it. GetComponentInChildren

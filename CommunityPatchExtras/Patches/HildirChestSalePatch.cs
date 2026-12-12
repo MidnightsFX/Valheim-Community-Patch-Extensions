@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using HarmonyLib;
-using Jotunn.Managers;
-using Jotunn.Utils;
 
 namespace CommunityPatchExtras.Patches {
     // Lets Hildir buy spare copies of her quest chests once she already has one. Vanilla has no use
@@ -49,20 +47,16 @@ namespace CommunityPatchExtras.Patches {
     // carrying gems and a spare chest sells exactly what vanilla would until the gems are gone.
     // Vanilla's button has never said what it will sell next, and this does not change that.
     //
-    // SERVER-SYNCED, and held at vanilla on a server that does not run this mod, the same way as
-    // VehicleDeconstructPatch. A sale is a local inventory change that no other machine checks, so
-    // nothing can desync either way. But the price is an economy setting, and a client should not be
-    // minting coins on a server whose admin never opted in.
+    // SERVER-SYNCED, and held at vanilla on a server that does not run this mod (ServerConfirmed).
+    // A sale is a local inventory change that no other machine checks, so nothing can desync either
+    // way. But the price is an economy setting, and a client should not be minting coins on a server
+    // whose admin never opted in.
     [HarmonyPatch]
     internal static class HildirChestSalePatch {
         internal static ConfigEntry<bool> Enabled;
 
         // Price per chest kind, keyed by the prefab its use-item on Hildir points at.
         private static readonly Dictionary<string, ConfigEntry<int>> Prices = new Dictionary<string, ConfigEntry<int>>();
-
-        // The ZNet instance whose session Jotunn confirmed this mod's config for. Identity-compared so
-        // a new session invalidates it.
-        private static ZNet _confirmedFor;
 
         // What SellItemPrefix lent, so the finalizer can hand back exactly the value it found.
         private sealed class Loan {
@@ -87,8 +81,6 @@ namespace CommunityPatchExtras.Patches {
             BindPrice("chest_hildir1", "Brass Chest Price", 500, "Brass Chest", "Smouldering Tomb");
             BindPrice("chest_hildir2", "Silver Chest Price", 700, "Silver Chest", "Howling Cavern");
             BindPrice("chest_hildir3", "Bronze Chest Price", 900, "Bronze Chest", "Sealed Tower");
-
-            SynchronizationManager.OnConfigurationSynchronized += OnConfigurationSynchronized;
         }
 
         private static void BindPrice(string prefab, string key, int value, string chest, string dungeon) {
@@ -104,20 +96,7 @@ namespace CommunityPatchExtras.Patches {
                 5000);
         }
 
-        private static void OnConfigurationSynchronized(object sender, ConfigurationSynchronizationEventArgs args) {
-            if (args.UpdatedPluginGUIDs == null || !args.UpdatedPluginGUIDs.Contains(CommunityPatchExtras.PluginGUID)) { return; }
-
-            if (ZNet.instance != null && !ZNet.instance.IsServer()) { _confirmedFor = ZNet.instance; }
-        }
-
-        private static bool Active() {
-            if (Enabled == null || !Enabled.Value) { return false; }
-
-            ZNet znet = ZNet.instance;
-            if (znet == null) { return false; }
-
-            return znet.IsServer() || ReferenceEquals(_confirmedFor, znet);
-        }
+        private static bool Active() => Enabled != null && Enabled.Value && ServerConfirmed.ForThisSession();
 
         // What the trader pays for this item, or 0 when it is not a chest she has already been given.
         // Mirrors Trader.UseItem exactly: the first use-item with a matching name decides, and

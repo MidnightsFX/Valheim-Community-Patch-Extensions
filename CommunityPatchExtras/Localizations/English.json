@@ -1,3 +1,6 @@
 {
-
+  "cpe_ward_radius": "Ward radius",
+  "cpe_ward_radius_set": "Set radius",
+  "cpe_ward_radius_prompt": "Ward radius in meters",
+  "cpe_ward_radius_blocked": "Would overlap another player's ward"
 }
