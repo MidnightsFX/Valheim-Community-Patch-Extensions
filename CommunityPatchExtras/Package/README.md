@@ -351,6 +351,22 @@ Per-machine presentation setting: not synced from the server, and inert on dedic
 
 Per-machine: these only affect your own screen and are not synced from the server.
 
+### Mod Compatibility
+
+- **Fix Pink Mod Materials** *(default on)* — draws a mod's effects, items and creatures properly when
+  the mod ships its own copy of a game shader built for another graphics API, seen as pink on Linux or
+  with Vulkan. Such materials move to the game's own copy of the shader. A shader the game has no copy
+  of stays pink, and the log names it once as a warning: only the mod's author can rebuild it. Turning
+  this off takes a game restart. It was part of the Community Patch up to 0.52.2; a choice made there
+  does not carry over.
+- **Build Jotunn Cache While Loading** *(default on)* — builds Jotunn's lookup of loaded objects on the
+  loading screen as you spawn, so a location or dungeon from a Jotunn mod does not stop the game for that
+  build when it first needs the lookup in play. It moves that cost onto every world load; the log line
+  `Built Jotunn's GameObject cache while loading` gives it. It was part of the Community Patch up to
+  0.52.2 and a choice made there does not carry over.
+
+Per-machine: these are each player's own choice and are not synced from the server.
+
 ### Diagnostics
 
 - **Track Object Creation** *(default off, advanced)* — counts the networked objects created on

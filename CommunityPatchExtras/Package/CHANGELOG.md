@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+- Mod effects, items and creatures that draw pink on Linux or with Vulkan now draw properly when the game has the shader they need (moved here from the Community Patch).
+- Adds an option to avoid a freeze when a location from a Jotunn mod first loads (moved here from the Community Patch).
+
 ## 0.7.0
 - Ward owners can now set how far their ward protects, within limits admins set or can turn off.
 - Adds an option to reduce or remove camera movement while riding a mount.

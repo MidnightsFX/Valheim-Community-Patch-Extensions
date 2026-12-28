@@ -107,6 +107,8 @@ namespace CommunityPatchExtras {
             Patches.SmoothSteepStairsPatch.BindConfig();
             Patches.CreationTrackerPatch.BindConfig();
             Patches.WardRadiusPatch.BindConfig();
+            Patches.UnsupportedShaderPatch.BindConfig();
+            Patches.JotunnCachePrewarmPatch.BindConfig();
         }
 
         // The per-machine counterpart to BindServerConfig below: same shape, but NOT IsAdminOnly, so
